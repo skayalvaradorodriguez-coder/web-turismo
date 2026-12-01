@@ -102,6 +102,19 @@ describe('FuenteCargasComponent', () => {
     pedido().flush({ ok: true, data: { cargas: [carga(12, 'recibida')], total: 1, pagina: 1, limite: 20 } });
   });
 
+  it('con subidaInicial el formulario de subida aparece abierto desde el principio', () => {
+    TestBed.configureTestingModule({ providers: [provideRouter([]), provideHttpClient(), provideHttpClientTesting()] });
+    const fixture = TestBed.createComponent(FuenteCargasComponent);
+    fixture.componentRef.setInput('fuente', fuente(7, 'Observatorio'));
+    fixture.componentRef.setInput('puedeSubir', true);
+    fixture.componentRef.setInput('subidaInicial', true);
+    const http = TestBed.inject(HttpTestingController);
+    fixture.detectChanges();
+
+    expect((fixture.nativeElement as HTMLElement).querySelector('app-carga-form form')).not.toBeNull();
+    http.expectOne((r) => r.url === URL_CARGAS && r.params.get('fuenteId') === '7');
+  });
+
   it('cancelar el formulario lo cierra', () => {
     const { fixture, raiz, responder, boton } = preparar(true);
     responder([]);

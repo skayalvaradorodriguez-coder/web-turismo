@@ -1,6 +1,5 @@
 import { Component, DestroyRef, OnInit, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { Router, RouterLink } from '@angular/router';
 import { finalize } from 'rxjs';
 import { ROLES_GESTION } from '@app/core/config/roles';
 import type { EstadoFuente, Fuente } from '@app/core/models/fuente.models';
@@ -8,11 +7,12 @@ import { AuthService } from '@app/core/services/auth.service';
 import { FuentesService } from '@app/core/services/fuentes.service';
 import { mensajeApi } from '@app/shared/utils/api-error';
 import { FuenteCargasComponent } from '../fuente-cargas/fuente-cargas.component';
+import { FuenteFormComponent } from '../fuente-form/fuente-form.component';
 import { FiltroEstado, filtrarFuentes } from '../fuentes.utils';
 
 @Component({
   selector: 'app-fuentes-lista',
-  imports: [RouterLink, FuenteCargasComponent],
+  imports: [FuenteCargasComponent, FuenteFormComponent],
   templateUrl: './fuentes-lista.page.html',
   styleUrl: './fuentes-lista.page.scss',
 })
@@ -41,6 +41,12 @@ export class FuentesListaPage implements OnInit {
     const id = this.confirmandoId();
     return id === null ? null : (this.fuentes().find((f) => f.id === id) ?? null);
   });
+  /** Formulario abierto arriba de la lista: fuente que se edita (o null si es nueva). `clave` lo recrea cada vez que se abre. */
+  protected readonly formulario = signal<{ clave: number; id: number | null } | null>(null);
+  private contadorFormulario = 0;
+  /** True cuando se acaba de crear la fuente y se pidió seguir con la subida de un archivo. */
+  protected readonly subidaInicial = signal(false);
+
   /** Fuente cuyas cargas se están viendo debajo de la tabla. */
   protected readonly seleccionadaId = signal<number | null>(null);
   protected readonly seleccionada = computed(() => {
@@ -54,11 +60,6 @@ export class FuentesListaPage implements OnInit {
     { valor: 'activa', etiqueta: 'Activas' },
     { valor: 'inactiva', etiqueta: 'Eliminadas' },
   ];
-
-  constructor() {
-    const estadoNavegacion = inject(Router).getCurrentNavigation()?.extras.state as { aviso?: string } | undefined;
-    if (estadoNavegacion?.aviso) this.aviso.set(estadoNavegacion.aviso);
-  }
 
   ngOnInit(): void {
     this.cargar();
@@ -81,10 +82,37 @@ export class FuentesListaPage implements OnInit {
 
   /** Muestra (o esconde) las cargas de la fuente, debajo de la tabla. */
   protected verCargas(id: number): void {
+    this.subidaInicial.set(false);
     this.seleccionadaId.set(this.seleccionadaId() === id ? null : id);
-    if (this.seleccionadaId() !== null) {
-      setTimeout(() => document.getElementById('cargas-de-la-fuente')?.scrollIntoView?.({ behavior: 'smooth', block: 'start' }));
+    if (this.seleccionadaId() !== null) this.desplazarA('cargas-de-la-fuente');
+  }
+
+  /** Abre el formulario arriba de la lista: una fuente nueva (null) o la que se quiere editar. */
+  protected abrirFormulario(id: number | null): void {
+    this.aviso.set(null);
+    this.formulario.set({ clave: ++this.contadorFormulario, id });
+    this.desplazarA('formulario-fuente');
+  }
+
+  protected cerrarFormulario(): void {
+    this.formulario.set(null);
+  }
+
+  protected alGuardar({ fuente, subirArchivo }: { fuente: Fuente; subirArchivo: boolean }): void {
+    const nueva = !this.fuentes().some((f) => f.id === fuente.id);
+    this.fuentes.update((lista) => (nueva ? [...lista, fuente] : lista.map((f) => (f.id === fuente.id ? fuente : f))));
+    this.formulario.set(null);
+    this.aviso.set(`Fuente "${fuente.nombre}" ${nueva ? 'creada' : 'actualizada'} correctamente.`);
+
+    if (subirArchivo) {
+      this.subidaInicial.set(true);
+      this.seleccionadaId.set(fuente.id);
+      this.desplazarA('cargas-de-la-fuente');
     }
+  }
+
+  private desplazarA(id: string): void {
+    setTimeout(() => document.getElementById(id)?.scrollIntoView?.({ behavior: 'smooth', block: 'start' }));
   }
 
   protected alBuscar(evento: Event): void {

@@ -1,12 +1,6 @@
 <section class="pagina">
-  <a class="volver" routerLink="/fuentes">
-    <app-icon name="arrow-left" [size]="18" />
-    Fuentes
-  </a>
-
   <header class="cabecera">
-    <p class="eyebrow"><span></span>Fuentes</p>
-    <h1 class="titulo">{{ editando ? 'Editar' : 'Nueva' }} fuente</h1>
+    <h2 class="titulo">{{ editando() ? 'Editar' : 'Nueva' }} fuente</h2>
     <p class="texto">
       Registra de dónde viene la información: quién la entrega, cómo se obtiene y con qué condiciones de uso.
     </p>
@@ -17,7 +11,7 @@
   } @else if (errorCarga(); as mensaje) {
     <div class="aviso aviso--error" role="alert">
       <p>{{ mensaje }}</p>
-      <a class="boton" routerLink="/fuentes">Volver a Fuentes</a>
+      <button type="button" class="boton" (click)="cancelada.emit()">Cerrar</button>
     </div>
   } @else {
     <form class="tarjeta" [formGroup]="form" (ngSubmit)="enviar()" novalidate>
@@ -43,7 +37,7 @@
             [mensajes]="mensajes().nombre"
           />
         </div>
-        @if (editando) {
+        @if (editando()) {
           <p class="ayuda">El código identifica la fuente y no cambia después de crearla.</p>
         } @else {
           <p class="ayuda">El código no se podrá cambiar después. Usa minúsculas, números y guion bajo.</p>
@@ -131,10 +125,17 @@
       }
 
       <div class="acciones">
-        <button type="submit" class="boton" [disabled]="guardando()" [attr.aria-busy]="guardando()">
-          {{ guardando() ? 'Guardando…' : editando ? 'Guardar cambios' : 'Crear fuente' }}
-        </button>
-        <a class="boton boton--secundario" routerLink="/fuentes">Cancelar</a>
+        @if (editando()) {
+          <button type="submit" class="boton" [disabled]="guardando()" [attr.aria-busy]="guardando()">
+            {{ guardando() ? 'Guardando…' : 'Guardar cambios' }}
+          </button>
+        } @else {
+          <button type="button" class="boton" [disabled]="guardando()" [attr.aria-busy]="guardando()" (click)="enviar(true)">
+            {{ guardando() ? 'Guardando…' : 'Guardar y subir archivo' }}
+          </button>
+          <button type="submit" class="boton boton--secundario" [disabled]="guardando()">Solo guardar</button>
+        }
+        <button type="button" class="boton boton--secundario" [disabled]="guardando()" (click)="cancelada.emit()">Cancelar</button>
       </div>
     </form>
   }

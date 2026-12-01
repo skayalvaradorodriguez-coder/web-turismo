@@ -101,20 +101,8 @@ export const routes: Routes = [
         loadComponent: () =>
           import('./features/usuarios/usuarios-lista/usuarios-lista.page').then((m) => m.UsuariosListaPage),
       },
-      {
-        path: 'fuentes/nueva',
-        canActivate: [rolGuard(...ROLES_GESTION)],
-        title: `Nueva fuente · ${MARCA}`,
-        loadComponent: () =>
-          import('./features/fuentes/fuente-form/fuente-form.page').then((m) => m.FuenteFormPage),
-      },
-      {
-        path: 'fuentes/:id/editar',
-        canActivate: [rolGuard(...ROLES_GESTION)],
-        title: `Editar fuente · ${MARCA}`,
-        loadComponent: () =>
-          import('./features/fuentes/fuente-form/fuente-form.page').then((m) => m.FuenteFormPage),
-      },
+      { path: 'fuentes/nueva', redirectTo: '/fuentes', pathMatch: 'full' },
+      { path: 'fuentes/:id/editar', redirectTo: '/fuentes', pathMatch: 'full' },
     ],
   },
   { path: '**', redirectTo: 'portal' },

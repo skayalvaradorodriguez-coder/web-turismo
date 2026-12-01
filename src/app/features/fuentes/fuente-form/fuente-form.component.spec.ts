@@ -1,11 +1,10 @@
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
-import { ActivatedRoute, Router, convertToParamMap, provideRouter } from '@angular/router';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it } from 'vitest';
 import { API_URL } from '@app/core/config/api.config';
 import type { Fuente } from '@app/core/models/fuente.models';
-import { FuenteFormPage } from './fuente-form.page';
+import { FuenteFormComponent } from './fuente-form.component';
 
 const fuenteGuardada = {
   id: 7, codigo: 'encuesta_feriados', nombre: 'Encuesta', institucion: 'UPSE', descripcion: 'Registros',
@@ -13,26 +12,23 @@ const fuenteGuardada = {
   licenciaUso: null, responsable: null, estado: 'activa', creadoPor: 1, creadaEn: '', actualizadaEn: '',
 } as Fuente;
 
-function preparar(id: string | null) {
-  TestBed.configureTestingModule({
-    providers: [
-      provideRouter([]),
-      provideHttpClient(),
-      provideHttpClientTesting(),
-      {
-        provide: ActivatedRoute,
-        useValue: { snapshot: { paramMap: convertToParamMap(id ? { id } : {}) } },
-      },
-    ],
-  });
-  const navegar = vi.spyOn(TestBed.inject(Router), 'navigateByUrl').mockResolvedValue(true);
-  const fixture = TestBed.createComponent(FuenteFormPage);
+function preparar(id: number | null) {
+  TestBed.configureTestingModule({ providers: [provideHttpClient(), provideHttpClientTesting()] });
+  const fixture = TestBed.createComponent(FuenteFormComponent);
+  fixture.componentRef.setInput('fuenteId', id);
   const http = TestBed.inject(HttpTestingController);
+  const guardadas: { fuente: Fuente; subirArchivo: boolean }[] = [];
+  let canceladas = 0;
+  fixture.componentInstance.guardada.subscribe((g) => guardadas.push(g));
+  fixture.componentInstance.cancelada.subscribe(() => canceladas++);
   fixture.detectChanges();
-  return { fixture, http, navegar, pagina: fixture.componentInstance };
+  const raiz = fixture.nativeElement as HTMLElement;
+  const boton = (texto: string) =>
+    Array.from(raiz.querySelectorAll('button')).find((b) => b.textContent?.trim() === texto) as HTMLButtonElement | undefined;
+  return { fixture, http, raiz, boton, guardadas, canceladas: () => canceladas, pagina: fixture.componentInstance };
 }
 
-describe('FuenteFormPage (crear)', () => {
+describe('FuenteFormComponent (crear)', () => {
   let ctx: ReturnType<typeof preparar>;
   beforeEach(() => {
     ctx = preparar(null);
@@ -52,7 +48,7 @@ describe('FuenteFormPage (crear)', () => {
     expect(codigo.valid).toBe(true);
   });
 
-  it('crea la fuente con los datos limpios y vuelve a la lista con un aviso', () => {
+  it('crea la fuente con los datos limpios y avisa con la fuente guardada', () => {
     ctx.pagina.form.patchValue({ codigo: 'siete_playas', nombre: '  Siete playas ', institucion: 'Dirección de Turismo' });
     ctx.pagina.enviar();
 
@@ -61,10 +57,19 @@ describe('FuenteFormPage (crear)', () => {
     expect(peticion.request.body).toMatchObject({ codigo: 'siete_playas', nombre: 'Siete playas', institucion: 'Dirección de Turismo' });
     peticion.flush({ ok: true, data: { fuente: fuenteGuardada } }, { status: 201, statusText: 'Created' });
 
-    expect(ctx.navegar).toHaveBeenCalledWith('/fuentes', { state: { aviso: expect.any(String) } });
+    expect(ctx.guardadas).toEqual([{ fuente: fuenteGuardada, subirArchivo: false }]);
   });
 
-  it('muestra debajo del campo el error que devuelve la API', () => {
+  it('"Guardar y subir archivo" guarda la fuente y pide seguir con la subida', () => {
+    ctx.pagina.form.patchValue({ codigo: 'siete_playas', nombre: 'Siete playas', institucion: 'Dirección de Turismo' });
+    ctx.boton('Guardar y subir archivo')?.click();
+
+    ctx.http.expectOne(`${API_URL}/fuentes`).flush({ ok: true, data: { fuente: fuenteGuardada } }, { status: 201, statusText: 'Created' });
+
+    expect(ctx.guardadas[0]?.subirArchivo).toBe(true);
+  });
+
+  it('muestra debajo del campo el error que devuelve la API y no avisa', () => {
     ctx.pagina.form.patchValue({ codigo: 'abc', nombre: 'Nombre valido', institucion: 'Inst' });
     ctx.pagina.enviar();
 
@@ -74,7 +79,7 @@ describe('FuenteFormPage (crear)', () => {
     );
 
     expect(ctx.pagina.form.controls.codigo.errors?.['servidor']).toBe(true);
-    expect(ctx.navegar).not.toHaveBeenCalled();
+    expect(ctx.guardadas.length).toBe(0);
   });
 
   it('un error sin detalles se muestra como mensaje general', () => {
@@ -87,19 +92,25 @@ describe('FuenteFormPage (crear)', () => {
     );
     ctx.fixture.detectChanges();
 
-    expect((ctx.fixture.nativeElement as HTMLElement).textContent).toContain('No tienes permiso para esta acción');
+    expect(ctx.raiz.textContent).toContain('No tienes permiso para esta acción');
+  });
+
+  it('Cancelar avisa con "cancelada"', () => {
+    ctx.boton('Cancelar')?.click();
+    expect(ctx.canceladas()).toBe(1);
   });
 });
 
-describe('FuenteFormPage (editar)', () => {
+describe('FuenteFormComponent (editar)', () => {
   it('carga la fuente, bloquea el codigo y no lo envia al guardar', () => {
-    const { pagina, http, navegar } = preparar('7');
+    const { pagina, http, guardadas, boton } = preparar(7);
 
     http.expectOne(`${API_URL}/fuentes/7`).flush({ ok: true, data: { fuente: fuenteGuardada } });
 
     expect(pagina.form.controls.nombre.value).toBe('Encuesta');
     expect(pagina.form.controls.mecanismoAcceso.value).toBe('descarga_manual');
     expect(pagina.form.controls.codigo.disabled).toBe(true);
+    expect(boton('Guardar y subir archivo')).toBeUndefined();
 
     pagina.form.patchValue({ nombre: 'Encuesta 2026' });
     pagina.enviar();
@@ -110,11 +121,11 @@ describe('FuenteFormPage (editar)', () => {
     expect(peticion.request.body).toMatchObject({ nombre: 'Encuesta 2026' });
     peticion.flush({ ok: true, data: { fuente: fuenteGuardada } });
 
-    expect(navegar).toHaveBeenCalledWith('/fuentes', { state: { aviso: expect.any(String) } });
+    expect(guardadas).toEqual([{ fuente: fuenteGuardada, subirArchivo: false }]);
   });
 
-  it('si la fuente no existe muestra el mensaje de la API', () => {
-    const { fixture, http } = preparar('999');
+  it('si la fuente no existe muestra el mensaje de la API y se puede cerrar', () => {
+    const { fixture, http, boton, canceladas } = preparar(999);
 
     http.expectOne(`${API_URL}/fuentes/999`).flush(
       { ok: false, code: 'FUENTE_NO_ENCONTRADA', message: 'La fuente no existe' },
@@ -123,5 +134,7 @@ describe('FuenteFormPage (editar)', () => {
     fixture.detectChanges();
 
     expect((fixture.nativeElement as HTMLElement).textContent).toContain('La fuente no existe');
+    boton('Cerrar')?.click();
+    expect(canceladas()).toBe(1);
   });
 });

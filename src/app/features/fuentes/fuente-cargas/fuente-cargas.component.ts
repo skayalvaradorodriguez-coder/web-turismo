@@ -28,6 +28,8 @@ export class FuenteCargasComponent {
   readonly fuente = input.required<Fuente>();
   /** Solo quien gestiona, y solo en una fuente activa, puede subir archivos. */
   readonly puedeSubir = input(false);
+  /** Si es true, el formulario de subida aparece abierto desde el principio (por ejemplo, tras crear la fuente). */
+  readonly subidaInicial = input(false);
 
   protected readonly cargas = signal<Carga[]>([]);
   protected readonly total = signal(0);
@@ -43,7 +45,7 @@ export class FuenteCargasComponent {
     effect(() => {
       const id = this.fuente().id;
       untracked(() => {
-        this.subiendo.set(false);
+        this.subiendo.set(this.subidaInicial() && this.puedeSubir());
         this.aviso.set(null);
         this.ultimaId.set(null);
         this.cargar(id);

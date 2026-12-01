@@ -1,8 +1,8 @@
-import { Component, DestroyRef, OnInit, computed, inject, signal } from '@angular/core';
+import { Component, DestroyRef, OnInit, computed, inject, input, output, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
-import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { finalize } from 'rxjs';
+import type { Fuente } from '@app/core/models/fuente.models';
 import { FuentesService } from '@app/core/services/fuentes.service';
 import { FieldComponent } from '@app/shared/components/field/field.component';
 import { IconComponent } from '@app/shared/components/icon/icon.component';
@@ -31,19 +31,21 @@ type Campo = keyof typeof MENSAJES_CAMPO;
 
 @Component({
   selector: 'app-fuente-form',
-  imports: [ReactiveFormsModule, RouterLink, FieldComponent, IconComponent],
-  templateUrl: './fuente-form.page.html',
-  styleUrl: './fuente-form.page.scss',
+  imports: [ReactiveFormsModule, FieldComponent, IconComponent],
+  templateUrl: './fuente-form.component.html',
+  styleUrl: './fuente-form.component.scss',
 })
-export class FuenteFormPage implements OnInit {
+export class FuenteFormComponent implements OnInit {
   private readonly fb = inject(NonNullableFormBuilder);
   private readonly api = inject(FuentesService);
-  private readonly router = inject(Router);
   private readonly destroyRef = inject(DestroyRef);
 
   /** Id de la fuente que se edita, o null si se esta creando una nueva. */
-  private readonly id = Number(inject(ActivatedRoute).snapshot.paramMap.get('id')) || null;
-  protected readonly editando = this.id !== null;
+  readonly fuenteId = input<number | null>(null);
+  /** Se emite con la fuente guardada; `subirArchivo` es true si la persona pidió seguir con la subida de un archivo. */
+  readonly guardada = output<{ fuente: Fuente; subirArchivo: boolean }>();
+  readonly cancelada = output<void>();
+  protected readonly editando = computed(() => this.fuenteId() !== null);
 
   readonly form = this.fb.group({
     codigo: ['', [Validators.required, Validators.minLength(3), Validators.maxLength(40), Validators.pattern(/^[a-z][a-z0-9_]*$/)]],
@@ -75,12 +77,13 @@ export class FuenteFormPage implements OnInit {
   });
 
   ngOnInit(): void {
-    if (this.id === null) return;
+    const id = this.fuenteId();
+    if (id === null) return;
 
     this.form.controls.codigo.disable(); // el codigo no cambia despues de crear la fuente
     this.cargando.set(true);
     this.api
-      .obtener(this.id)
+      .obtener(id)
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: (f) => {
@@ -105,7 +108,7 @@ export class FuenteFormPage implements OnInit {
       });
   }
 
-  enviar(): void {
+  enviar(subirArchivo = false): void {
     this.error.set(null);
     this.erroresServidor.set({});
 
@@ -117,7 +120,8 @@ export class FuenteFormPage implements OnInit {
     const { codigo, ...resto } = this.form.getRawValue();
     const datos = Object.fromEntries(Object.entries(resto).map(([clave, valor]) => [clave, valor.trim()])) as typeof resto;
 
-    const peticion = this.id === null ? this.api.crear({ codigo: codigo.trim(), ...datos }) : this.api.editar(this.id, datos);
+    const id = this.fuenteId();
+    const peticion = id === null ? this.api.crear({ codigo: codigo.trim(), ...datos }) : this.api.editar(id, datos);
 
     this.guardando.set(true);
     peticion
@@ -126,10 +130,7 @@ export class FuenteFormPage implements OnInit {
         takeUntilDestroyed(this.destroyRef),
       )
       .subscribe({
-        next: () => {
-          const aviso = this.id === null ? 'Fuente creada correctamente.' : 'Fuente actualizada correctamente.';
-          void this.router.navigateByUrl('/fuentes', { state: { aviso } });
-        },
+        next: (fuente) => this.guardada.emit({ fuente, subirArchivo }),
         error: (e: unknown) => {
           if (this.marcarErroresDeCampos(e)) {
             this.error.set('Revisa los campos marcados.');

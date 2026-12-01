@@ -12,4 +12,10 @@ describe('rutas', () => {
     expect(portal).toBeTruthy();
     expect(portal?.canActivate).toBeUndefined();
   });
+
+  it('las páginas sueltas de Nueva fuente y Editar fuente llevan a Fuentes y cargas', () => {
+    const hijas = routes.flatMap((r) => r.children ?? []);
+    expect(hijas.find((r) => r.path === 'fuentes/nueva')?.redirectTo).toBe('/fuentes');
+    expect(hijas.find((r) => r.path === 'fuentes/:id/editar')?.redirectTo).toBe('/fuentes');
+  });
 });
