@@ -1,4 +1,5 @@
 <section class="pagina">
+  @if (!embebido()) {
   <a class="volver" routerLink="/cargas">
     <app-icon name="arrow-left" [size]="18" />
     Cargas
@@ -12,6 +13,7 @@
       verificación, y toda carga nueva empieza como "Guardada y catalogada".
     </p>
   </header>
+  }
 
   @if (cargandoFuentes()) {
     <p class="aviso" role="status">Cargando fuentes…</p>
@@ -20,7 +22,7 @@
       <p>{{ mensaje }}</p>
       <a class="boton" routerLink="/cargas">Volver a Cargas</a>
     </div>
-  } @else if (fuentes().length === 0) {
+  } @else if (fuentes().length === 0 && !embebido()) {
     <div class="aviso">
       <p>No hay fuentes activas. Registra o activa una fuente antes de subir una carga.</p>
       <a class="boton" routerLink="/fuentes">Ir a Fuentes</a>
@@ -32,6 +34,7 @@
       <fieldset class="grupo">
         <legend class="grupo__titulo">Origen</legend>
 
+        @if (!embebido()) {
         <div class="campo" [class.campo--error]="fuenteInvalida()">
           <label class="campo__etiqueta" for="fuente">Fuente</label>
           <select
@@ -50,6 +53,7 @@
             <p class="error" id="fuente-msg"><app-icon name="alert" [size]="15" />{{ mensajeFuente() }}</p>
           }
         </div>
+        }
 
         <div class="campo" [class.campo--error]="mensajeArchivo()">
           <label class="campo__etiqueta" for="archivo">Archivo original</label>
@@ -173,7 +177,11 @@
         <button type="submit" class="boton" [disabled]="guardando()" [attr.aria-busy]="guardando()">
           {{ guardando() ? 'Subiendo…' : 'Subir carga' }}
         </button>
-        <a class="boton boton--secundario" routerLink="/cargas">Cancelar</a>
+        @if (embebido()) {
+          <button type="button" class="boton boton--secundario" (click)="cancelada.emit()">Cancelar</button>
+        } @else {
+          <a class="boton boton--secundario" routerLink="/cargas">Cancelar</a>
+        }
       </div>
     </form>
   }

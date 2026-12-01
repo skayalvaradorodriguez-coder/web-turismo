@@ -6,7 +6,7 @@ import { ProcesamientoService } from '@app/core/services/procesamiento.service';
 import { IconComponent } from '@app/shared/components/icon/icon.component';
 import { mensajeApi } from '@app/shared/utils/api-error';
 import { textoConteo } from '../procesamiento-carga/procesamiento.utils';
-import { etiquetaSeveridad, nombreRegla, ubicacionHallazgo, valorVisible } from './hallazgos.utils';
+import { ayudaRegla, etiquetaSeveridad, nombreRegla, ubicacionHallazgo, valorVisible } from './hallazgos.utils';
 
 const POR_PAGINA = 25;
 
@@ -50,6 +50,7 @@ export class HallazgosProcesamientoComponent implements OnInit {
   protected readonly ubicacion = ubicacionHallazgo;
   protected readonly valor = valorVisible;
   protected readonly conteo = textoConteo;
+  protected readonly ayudaDe = (h: { regla: string; mensaje: string }) => ayudaRegla(h.regla, h.mensaje);
 
   ngOnInit(): void {
     this.cargar();

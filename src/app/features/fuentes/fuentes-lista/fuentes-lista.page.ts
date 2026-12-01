@@ -7,11 +7,12 @@ import type { EstadoFuente, Fuente } from '@app/core/models/fuente.models';
 import { AuthService } from '@app/core/services/auth.service';
 import { FuentesService } from '@app/core/services/fuentes.service';
 import { mensajeApi } from '@app/shared/utils/api-error';
+import { FuenteCargasComponent } from '../fuente-cargas/fuente-cargas.component';
 import { FiltroEstado, filtrarFuentes } from '../fuentes.utils';
 
 @Component({
   selector: 'app-fuentes-lista',
-  imports: [RouterLink],
+  imports: [RouterLink, FuenteCargasComponent],
   templateUrl: './fuentes-lista.page.html',
   styleUrl: './fuentes-lista.page.scss',
 })
@@ -38,6 +39,12 @@ export class FuentesListaPage implements OnInit {
   protected readonly esGestion = computed(() => ROLES_GESTION.includes(this.auth.usuario()?.rol ?? ''));
   protected readonly fuenteDelDialogo = computed(() => {
     const id = this.confirmandoId();
+    return id === null ? null : (this.fuentes().find((f) => f.id === id) ?? null);
+  });
+  /** Fuente cuyas cargas se están viendo debajo de la tabla. */
+  protected readonly seleccionadaId = signal<number | null>(null);
+  protected readonly seleccionada = computed(() => {
+    const id = this.seleccionadaId();
     return id === null ? null : (this.fuentes().find((f) => f.id === id) ?? null);
   });
   protected readonly visibles = computed(() => filtrarFuentes(this.fuentes(), this.texto(), this.estado()));
@@ -70,6 +77,14 @@ export class FuentesListaPage implements OnInit {
         this.cargando.set(false);
       },
     });
+  }
+
+  /** Muestra (o esconde) las cargas de la fuente, debajo de la tabla. */
+  protected verCargas(id: number): void {
+    this.seleccionadaId.set(this.seleccionadaId() === id ? null : id);
+    if (this.seleccionadaId() !== null) {
+      setTimeout(() => document.getElementById('cargas-de-la-fuente')?.scrollIntoView?.({ behavior: 'smooth', block: 'start' }));
+    }
   }
 
   protected alBuscar(evento: Event): void {

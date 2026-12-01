@@ -1,8 +1,8 @@
 <section class="pagina">
   <nav class="migas" aria-label="Ruta">
-    <a class="volver" routerLink="/cargas">
+    <a class="volver" routerLink="/fuentes">
       <app-icon name="arrow-left" [size]="18" />
-      Cargas
+      Fuentes y cargas
     </a>
   </nav>
 
@@ -11,7 +11,7 @@
   } @else if (error(); as mensaje) {
     <div class="aviso aviso--error" role="alert">
       <p>{{ mensaje }}</p>
-      <a class="boton" routerLink="/cargas">Volver a Cargas</a>
+      <a class="boton" routerLink="/fuentes">Volver a Fuentes y cargas</a>
     </div>
   } @else if (detalle(); as d) {
     <header class="cabecera">

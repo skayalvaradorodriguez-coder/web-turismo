@@ -7,6 +7,11 @@
     }
   </div>
 
+  <p class="leyenda">
+    <strong>Error:</strong> la fila no se usa en los resultados. <strong>Alerta:</strong> se usa, pero conviene revisarla.
+    <strong>Cambio:</strong> la plataforma ajustó el dato y guardó el original. El número de fila es el mismo que ves en Excel.
+  </p>
+
   @if (datos(); as d) {
     @if (d.resumen.length > 0) {
       <ul class="resumen" aria-label="Resumen por regla">
@@ -36,12 +41,15 @@
               <strong class="hallazgo__regla">{{ nombreRegla(h.regla) }}</strong>
               <span class="hallazgo__lugar">{{ ubicacion(h) }}</span>
             </div>
-            <p class="hallazgo__mensaje">{{ h.mensaje }}</p>
+            @let ayuda = ayudaDe(h);
+            <p class="hallazgo__mensaje">{{ ayuda.significado }}</p>
+            <p class="hallazgo__solucion"><strong>Qué puedes hacer:</strong> {{ ayuda.solucion }}</p>
             <details class="hallazgo__tecnico">
               <summary>Ver detalle técnico</summary>
               <dl class="tecnico">
                 <div><dt>Regla</dt><dd><code>{{ h.regla }}</code></dd></div>
                 <div><dt>Ubicación</dt><dd>{{ ubicacion(h) }}</dd></div>
+                <div><dt>Mensaje técnico</dt><dd>{{ h.mensaje }}</dd></div>
                 @if (h.valorOriginal !== null) {
                   <div><dt>Valor original</dt><dd><code>{{ valor(h.valorOriginal) }}</code></dd></div>
                 }

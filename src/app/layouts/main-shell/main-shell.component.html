@@ -9,6 +9,7 @@
             class="menu__enlace"
             [routerLink]="item.ruta"
             routerLinkActive="menu__enlace--activo"
+            [class.menu__enlace--activo]="asociadaActiva(item)"
             (click)="alNavegar()"
           >
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">

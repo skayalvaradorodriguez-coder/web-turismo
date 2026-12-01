@@ -54,7 +54,7 @@
         <div class="tabla-caja">
           <table class="tabla">
             <thead>
-              <tr><th>Fuente</th><th>Institución</th><th>Tipo y acceso</th><th>Actualización</th><th>Estado</th><th class="tabla__der">Acciones</th></tr>
+              <tr><th>Fuente</th><th>Institución</th><th>Tipo y acceso</th><th>Actualización</th><th>Estado</th><th>Cargas</th><th class="tabla__der">Acciones</th></tr>
             </thead>
             <tbody>
               @for (f of visibles(); track f.id) {
@@ -70,6 +70,11 @@
                   </td>
                   <td>{{ f.frecuenciaActualizacion || 'Sin definir' }}</td>
                   <td><span class="insignia" [class.insignia--activa]="f.estado === 'activa'">{{ etiquetaEstado(f.estado) }}</span></td>
+                  <td>
+                    <button type="button" class="fuente__boton" [class.fuente__boton--activo]="seleccionadaId() === f.id" [attr.aria-expanded]="seleccionadaId() === f.id" [attr.aria-label]="(seleccionadaId() === f.id ? 'Ocultar las cargas de ' : 'Ver las cargas de ') + f.nombre" (click)="verCargas(f.id)">
+                      {{ seleccionadaId() === f.id ? 'Ocultar' : 'Ver cargas' }}
+                    </button>
+                  </td>
                   <td class="tabla__der">
                     @if (esGestion()) {
                       <div class="fuente__acciones">
@@ -101,6 +106,10 @@
         <p class="pie-tabla">Mostrando {{ visibles().length }} de {{ fuentes().length }} fuentes</p>
       }
     </div>
+
+    @if (seleccionada(); as elegida) {
+      <app-fuente-cargas [fuente]="elegida" [puedeSubir]="esGestion() && elegida.estado === 'activa'" />
+    }
   </div>
 </section>
 

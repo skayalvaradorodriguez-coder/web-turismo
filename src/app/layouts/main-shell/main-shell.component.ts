@@ -1,7 +1,9 @@
 import { Component, computed, inject, signal } from '@angular/core';
-import { Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
+import { toSignal } from '@angular/core/rxjs-interop';
+import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
+import { filter, map } from 'rxjs';
 import { ETIQUETA_ROL } from '@app/core/config/roles';
-import { menuPara } from '@app/core/config/navegacion';
+import { type ItemMenu, menuPara } from '@app/core/config/navegacion';
 import { AuthService } from '@app/core/services/auth.service';
 import { MarcaComponent } from '@app/shared/components/marca/marca.component';
 import { ThemeService } from '@app/core/services/theme.service';
@@ -21,6 +23,13 @@ export class MainShellComponent {
   protected readonly tema = inject(ThemeService);
 
   protected readonly usuario = this.auth.usuario;
+  private readonly urlActual = toSignal(
+    this.router.events.pipe(
+      filter((e): e is NavigationEnd => e instanceof NavigationEnd),
+      map((e) => e.urlAfterRedirects),
+    ),
+    { initialValue: this.router.url },
+  );
   protected readonly menu = computed(() => menuPara(this.usuario()?.rol));
   protected readonly rolEtiqueta = computed(() => {
     const rol = this.usuario()?.rol ?? '';
@@ -44,6 +53,12 @@ export class MainShellComponent {
     } catch {
       return true;
     }
+  }
+
+  /** Una entrada también se marca en las rutas asociadas a ella (por ejemplo, el detalle de una carga). */
+  protected asociadaActiva(item: ItemMenu): boolean {
+    const url = this.urlActual();
+    return (item.tambienActivoEn ?? []).some((r) => url === r || url.startsWith(`${r}/`) || url.startsWith(`${r}?`));
   }
 
   protected alternarMenu(): void {

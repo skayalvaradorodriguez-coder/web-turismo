@@ -333,6 +333,12 @@
   cursor: pointer;
 }
 
+.fuente__boton--activo {
+  border-color: var(--primary);
+  background: color-mix(in srgb, var(--primary) 10%, var(--surface));
+  color: var(--primary);
+}
+
 .fuente__boton:disabled {
   opacity: 0.7;
   cursor: progress;

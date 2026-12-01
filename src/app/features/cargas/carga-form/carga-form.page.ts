@@ -1,4 +1,4 @@
-import { Component, DestroyRef, OnInit, computed, inject, signal } from '@angular/core';
+import { Component, DestroyRef, OnInit, computed, inject, input, output, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import {
   AbstractControl,
@@ -12,6 +12,7 @@ import {
 } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { finalize } from 'rxjs';
+import type { DetalleCarga } from '@app/core/models/carga.models';
 import type { Fuente } from '@app/core/models/fuente.models';
 import { CargasService } from '@app/core/services/cargas.service';
 import { FuentesService } from '@app/core/services/fuentes.service';
@@ -58,6 +59,13 @@ export class CargaFormPage implements OnInit {
   private readonly cargasApi = inject(CargasService);
   private readonly router = inject(Router);
   private readonly destroyRef = inject(DestroyRef);
+
+  /** Si se indica, el formulario va dentro de otra pantalla: la fuente ya está elegida y no cambia de página al terminar. */
+  readonly fuenteFija = input<number | null>(null);
+  /** Se emite con la carga recién creada cuando el formulario va dentro de otra pantalla. */
+  readonly creada = output<DetalleCarga>();
+  readonly cancelada = output<void>();
+  protected readonly embebido = computed(() => this.fuenteFija() !== null);
 
   readonly metadatos = this.fb.array<GrupoMetadato>([], { validators: [sinNombresRepetidos] });
 
@@ -107,6 +115,12 @@ export class CargaFormPage implements OnInit {
   });
 
   ngOnInit(): void {
+    const fija = this.fuenteFija();
+    if (fija !== null) {
+      this.form.controls.fuenteId.setValue(String(fija));
+      this.cargandoFuentes.set(false);
+      return;
+    }
     this.fuentesApi
       .listar('activa')
       .pipe(takeUntilDestroyed(this.destroyRef))
@@ -216,6 +230,10 @@ export class CargaFormPage implements OnInit {
       )
       .subscribe({
         next: (detalle) => {
+          if (this.embebido()) {
+            this.creada.emit(detalle);
+            return;
+          }
           void this.router.navigateByUrl('/cargas', {
             state: { aviso: `Carga #${detalle.carga.id} recibida correctamente.` },
           });

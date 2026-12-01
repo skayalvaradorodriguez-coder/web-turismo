@@ -29,12 +29,12 @@ describe('menuPara', () => {
   });
 });
 
-describe('menuPara (Cargas)', () => {
-  it('gestion e investigador ven Cargas; externo no', () => {
-    expect(rutas('super_admin')).toContain('/cargas');
-    expect(rutas('admin')).toContain('/cargas');
-    expect(rutas('investigador')).toContain('/cargas');
-    expect(rutas('externo')).not.toContain('/cargas');
+describe('menuPara (Fuentes y cargas)', () => {
+  it('Fuentes y Cargas son una sola entrada del menú', () => {
+    expect(rutas('admin')).not.toContain('/cargas');
+    const item = MENU.find((i) => i.ruta === '/fuentes');
+    expect(item?.etiqueta).toBe('Fuentes y cargas');
+    expect(item?.tambienActivoEn).toContain('/cargas');
   });
 });
 

@@ -54,6 +54,19 @@ describe('HallazgosProcesamientoComponent', () => {
     expect(contenido(f)).toContain('provincia fuera de santa elena');
   });
 
+  it('una regla conocida se explica en lenguaje sencillo y dice qué hacer', () => {
+    api.hallazgos.mockReturnValue(
+      of(pagina({ hallazgos: [hallazgo({ regla: 'identificador_repetido', mensaje: 'El identificador ya aparece en la fila 5' })] })),
+    );
+    const f = crear();
+
+    expect(contenido(f)).toContain('Código de encuesta repetido');
+    expect(contenido(f)).toContain('Qué puedes hacer:');
+    expect(contenido(f)).toContain('se deja fuera de los resultados');
+    // el mensaje técnico sigue disponible, dentro del detalle
+    expect(contenido(f)).toContain('El identificador ya aparece en la fila 5');
+  });
+
   it('un hallazgo del archivo completo no inventa fila y una celda vacía se ve como (vacío)', () => {
     api.hallazgos.mockReturnValue(of(pagina({ hallazgos: [hallazgo({ fila: null, columna: null, valorOriginal: '' })] })));
     const f = crear();
